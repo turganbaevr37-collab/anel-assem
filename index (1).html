@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07111b" />
+  <title>DINOLAB — AR Dinosaur Experience</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+    :root{--bg:#07111b;--panel:rgba(12,27,39,.78);--line:rgba(180,220,226,.16);--mint:#8cf0c5;--lime:#d6f36a;--muted:#9bb0b9;--white:#f2f8f6}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:Manrope,system-ui,sans-serif}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 72% 42%,rgba(48,120,104,.20),transparent 40%),radial-gradient(ellipse at 15% 90%,rgba(44,94,120,.22),transparent 38%),linear-gradient(135deg,#07111b,#0a1b25 60%,#08131c)}
+    #scene{position:fixed;inset:0;z-index:1}
+    .grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E")}
+    .topbar{position:fixed;z-index:5;top:25px;left:5vw;right:5vw;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px;font:700 15px 'Space Grotesk';letter-spacing:.16em}.brand-mark{width:36px;height:36px;border:1px solid rgba(140,240,197,.5);border-radius:12px;display:grid;place-items:center;color:var(--mint);font-size:18px;box-shadow:0 0 25px #8cf0c522}
+    .top-tag{font-size:10px;letter-spacing:.2em;color:var(--muted);border:1px solid var(--line);padding:10px 14px;border-radius:30px;background:#09192399;backdrop-filter:blur(12px)}
+    .hero{position:fixed;z-index:4;left:7vw;top:22%;width:min(390px,36vw);pointer-events:none}
+    .eyebrow{color:var(--mint);font-size:10px;letter-spacing:.28em;font-weight:800;text-transform:uppercase;display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:26px;height:1px;background:var(--mint)}
+    h1{font:700 clamp(48px,7vw,94px)/.91 'Space Grotesk';letter-spacing:-.075em;margin:22px 0 20px;max-width:450px}
+    h1 span{color:var(--mint);display:block}
+    .intro{color:#afc1c6;font-size:14px;line-height:1.8;max-width:330px}
+    .facts{display:flex;gap:24px;margin-top:32px}.fact strong{display:block;font:600 23px 'Space Grotesk';color:var(--lime)}.fact small{color:#8299a3;font-size:9px;letter-spacing:.15em;text-transform:uppercase}
+    .panel{position:fixed;z-index:5;right:5vw;bottom:35px;width:310px;padding:20px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(22px);box-shadow:0 20px 70px #0005}
+    .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.panel-title{font:600 12px 'Space Grotesk';letter-spacing:.13em}.live{font-size:9px;color:var(--mint);letter-spacing:.12em}.live:before{content:"";display:inline-block;width:6px;height:6px;background:var(--mint);border-radius:50%;margin-right:7px;box-shadow:0 0 10px var(--mint)}
+    .species{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff12;margin-bottom:15px}.species-icon{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#b9e96b,#68cda7);display:grid;place-items:center;color:#10251e;font-size:23px}.species b{font:700 14px 'Space Grotesk';display:block}.species small{font-size:10px;color:var(--muted)}
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.control{border:1px solid var(--line);border-radius:12px;padding:11px 10px;background:#ffffff08;color:#eaf5f0;font:600 11px Manrope;cursor:pointer;transition:.2s}.control:hover{border-color:#8cf0c5aa;background:#8cf0c51a;transform:translateY(-1px)}.control.primary{grid-column:1/-1;background:var(--mint);color:#082019;border:0;font-weight:800;padding:14px}.control.active{border-color:var(--lime);color:var(--lime)}
+    .hint{font-size:9px;color:#7f969e;line-height:1.6;margin:12px 2px 0}
+    .bottom-left{position:fixed;z-index:4;left:5vw;bottom:36px;color:#6f8791;font-size:9px;letter-spacing:.18em}.bottom-left span{color:#b7c9c8}
+    .crosshair{position:fixed;z-index:3;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);opacity:.25;pointer-events:none}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#b9f4d8}.crosshair:before{width:1px;height:34px;left:16px}.crosshair:after{height:1px;width:34px;top:16px}
+    #status{position:fixed;z-index:8;top:82px;left:50%;transform:translateX(-50%);padding:10px 16px;border:1px solid var(--line);border-radius:30px;background:#07151dcc;color:#cde4dc;font-size:11px;backdrop-filter:blur(12px);opacity:0;transition:.3s;pointer-events:none}#status.show{opacity:1}
+    .ar-mode .hero,.ar-mode .bottom-left,.ar-mode .top-tag{opacity:.2}
+    @media(max-width:760px){.topbar{top:16px;left:20px;right:20px}.top-tag{font-size:8px;padding:8px}.hero{left:24px;top:14%;width:72vw}.hero h1{font-size:54px;margin:14px 0}.intro{font-size:12px;max-width:260px}.facts{margin-top:17px;gap:17px}.fact strong{font-size:18px}.panel{right:15px;left:15px;bottom:14px;width:auto;padding:14px}.panel-head{margin-bottom:9px}.species{padding:8px;margin-bottom:9px}.control{padding:10px}.bottom-left{display:none}}
+  </style>
+</head>
+<body>
+  <div id="scene"></div><div class="grain"></div><div class="crosshair"></div>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">✦</div> DINOLAB <span style="color:#68818a;font-weight:500">/ EXPLORER</span></div>
+    <div class="top-tag">INTERACTIVE 3D · AUGMENTED REALITY</div>
+  </header>
+  <main class="hero">
+    <div class="eyebrow">PREHISTORIC WORLD · 01</div>
+    <h1>MEET THE<span>GIANT.</span></h1>
+    <p class="intro">Миллиондаған жыл бұрынғы әлемге саяхат жаса. Динозаврды 3D форматта зертте, қозғалысын басқар және AR режимінде өз кеңістігіңе орналастыр.</p>
+    <div class="facts">
+      <div class="fact"><strong>66M</strong><small>Years ago</small></div>
+      <div class="fact"><strong>12M</strong><small>Length · mm</small></div>
+      <div class="fact"><strong>360°</strong><small>Explore</small></div>
+    </div>
+  </main>
+  <section class="panel">
+    <div class="panel-head"><div class="panel-title">SPECIMEN CONTROL</div><div class="live">LIVE MODEL</div></div>
+    <div class="species"><div class="species-icon">♜</div><div><b>Tyrannosaurus Rex</b><small>Late Cretaceous · Apex predator</small></div></div>
+    <div class="controls">
+      <button class="control" id="walk">↗ Walk animation</button>
+      <button class="control" id="roar">♫ Roar effect</button>
+      <button class="control" id="rotate">⟳ Auto rotate: ON</button>
+      <button class="control" id="reset">⌖ Reset view</button>
+      <button class="control primary" id="ar">◉ &nbsp; EXPLORE IN YOUR ROOM</button>
+    </div>
+    <p class="hint">AR үшін WebXR қолдайтын Android құрылғысы және HTTPS қажет. 3D модельді тышқанмен айналдырып, дөңгелекпен жақындата аласың.</p>
+  </section>
+  <div class="bottom-left">FIELD RESEARCH <span>— 2026</span> &nbsp; / &nbsp; SPECIMEN Nº 001</div>
+  <div id="status"></div>
+
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { ARButton } from 'three/addons/webxr/ARButton.js';
+
+    const host=document.getElementById('scene');
+    const scene=new THREE.Scene();
+    scene.fog=new THREE.FogExp2(0x091923,.045);
+    const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);
+    camera.position.set(5.8,3.4,8.8);
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+    renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;
+    host.appendChild(renderer.domElement);
+    const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.55,0);controls.enableDamping=true;controls.minDistance=4;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.49;
+    scene.add(new THREE.HemisphereLight(0xc9f7ed,0x263a32,2.0));
+    const key=new THREE.DirectionalLight(0xffe3b5,3.2);key.position.set(4,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+    const rim=new THREE.DirectionalLight(0x66dcbf,2.5);rim.position.set(-5,4,-4);scene.add(rim);
+    const fill=new THREE.PointLight(0x8db9ff,28,12);fill.position.set(2,2,4);scene.add(fill);
+
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(5,80),new THREE.MeshStandardMaterial({color:0x102b30,roughness:.88,metalness:.05}));
+    floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.13,100),new THREE.MeshBasicMaterial({color:0x80e8bf,transparent:true,opacity:.36,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;ring.position.y=-.025;scene.add(ring);
+    for(let i=0;i<48;i++){const a=i/48*Math.PI*2;const dot=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),new THREE.MeshBasicMaterial({color:0x9bf0c9,transparent:true,opacity:.55}));dot.position.set(Math.cos(a)*2.55,.01,Math.sin(a)*2.55);scene.add(dot)}
+
+    const dino=new THREE.Group();scene.add(dino);
+    const skin=new THREE.MeshStandardMaterial({color:0x668c55,roughness:.78});
+    const lightSkin=new THREE.MeshStandardMaterial({color:0xb4b77a,roughness:.9});
+    const dark=new THREE.MeshStandardMaterial({color:0x304a35,roughness:.9});
+    const amber=new THREE.MeshStandardMaterial({color:0xf2ad42,roughness:.4});
+    const black=new THREE.MeshStandardMaterial({color:0x101915,roughness:.2});
+    const bellyMat=new THREE.MeshStandardMaterial({color:0xc4bd8a,roughness:.92});
+    const mat=new THREE.MeshStandardMaterial({color:0x668c55,roughness:.8});
+    function ell(parent,material,pos,scale,rot=[0,0,0],seg=24){const m=new THREE.Mesh(new THREE.SphereGeometry(1,seg,16),material);m.position.set(...pos);m.scale.set(...scale);m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+    function capsule(parent,material,a,b,r1,r2=r1){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),dir=v2.clone().sub(v1);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dir.length(),16),material);mesh.position.copy(v1).add(v2).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());mesh.castShadow=true;parent.add(mesh);ell(parent,material,a,[r1,r1,r1]);ell(parent,material,b,[r2,r2,r2]);return mesh}
+    // Main body and chest
+    ell(dino,skin,[0,1.72,0],[.78,.83,1.22],[0,0,-.10],32);
+    ell(dino,lightSkin,[0,1.22,.12],[.57,.32,.92],[0,0,-.08],28);
+    ell(dino,skin,[0,2.05,.72],[.58,.72,.62],[.15,0,-.16],28);
+    // neck and head
+    capsule(dino,skin,[0,2.12,.85],[0,2.72,1.48],.39,.32);
+    const head=new THREE.Group();head.position.set(0,2.78,1.53);dino.add(head);
+    ell(head,skin,[0,.08,.22],[.48,.39,.72],[.08,0,0],32);
+    ell(head,skin,[0,-.13,.72],[.38,.22,.62],[.04,0,0],28);
+    ell(head,lightSkin,[0,-.27,.66],[.31,.09,.55],[.04,0,0],24);
+    // upper jaw and nostrils
+    ell(head,dark,[0,.02,.92],[.09,.055,.18]);
+    for(const s of [-1,1]){ell(head,black,[s*.31,.23,.49],[.055,.055,.045]);ell(head,amber,[s*.365,.15,.40],[.105,.105,.09]);ell(head,black,[s*.39,.15,.43],[.052,.065,.055]);ell(head,lightSkin,[s*.39,.15,.47],[.018,.025,.018]);}
+    // teeth, tiny ivory cones along jaw edges
+    for(let i=0;i<7;i++){let z=.38+i*.13;for(const s of [-1,1]){const tooth=new THREE.Mesh(new THREE.ConeGeometry(.035,.13,8),new THREE.MeshStandardMaterial({color:0xf4ead1}));tooth.position.set(s*(.28-i*.012),-.22,z);tooth.rotation.x=Math.PI;tooth.castShadow=true;head.add(tooth)}}
+    // small arms, two fingers
+    const arms=[];
+    for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.55,2.12,.73);dino.add(arm);capsule(arm,skin,[0,0,0],[s*.12,-.23,.12],.13,.10);capsule(arm,skin,[s*.12,-.23,.12],[s*.17,-.34,.30],.095,.07);for(let j=0;j<2;j++)capsule(arm,dark,[s*.17,-.34,.30],[s*(.19+j*.08),-.40,.40],.025,.012);arms.push(arm)}
+    // legs with animated upper and lower sections
+    const legs=[];
+    for(const s of [-1,1]){const hip=new THREE.Group();hip.position.set(s*.43,1.30,-.05);dino.add(hip);ell(hip,skin,[0,-.10,0],[.32,.48,.38]);capsule(hip,skin,[0,-.18,0],[0,-.72,.10],.24,.15);const shin=new THREE.Group();shin.position.set(0,-.72,.10);hip.add(shin);capsule(shin,skin,[0,0,0],[0,-.55,.20],.15,.105);ell(shin,skin,[0,-.58,.29],[.22,.12,.35]);for(let j=-1;j<=1;j++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.055,.18,8),dark);claw.position.set(j*.12,-.61,.54);claw.rotation.x=Math.PI/2;shin.add(claw)}legs.push({hip,shin,side:s})}
+    // long segmented tail
+    const tail=new THREE.Group();tail.position.set(0,1.95,-.88);dino.add(tail);
+    let prev=[0,0,0];for(let i=0;i<8;i++){const next=[0,-.04-i*.012,-.34];capsule(tail,skin,prev,next,.36-i*.037,.33-i*.037);prev=next}
+    ell(tail,dark,[0,-.15,-2.55],[.055,.06,.12]);
+    // back ridges
+    for(let i=0;i<9;i++){const z=.55-i*.29;const spike=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,5),dark);spike.position.set(0,2.48-(i>3?(i-3)*.08:0),z);spike.castShadow=true;dino.add(spike)}
+    // skin spots along flanks
+    for(let s of [-1,1])for(let i=0;i<18;i++){const z=.75-(i%9)*.22,y=1.65+Math.floor(i/9)*.38;const spot=ell(dino,dark,[s*(.73-(Math.abs(z)*.08)),y,z],[.035,.045,.07],[0,0,.2],8);spot.material=dark}
+    dino.position.set(.7,0,0);dino.rotation.y=-.30;dino.scale.setScalar(1.03);
+
+    // Floating dust particles
+    const dustGeo=new THREE.BufferGeometry(),dustCount=180,positions=new Float32Array(dustCount*3);
+    for(let i=0;i<dustCount;i++){positions[i*3]=(Math.random()-.5)*9;positions[i*3+1]=Math.random()*4;positions[i*3+2]=(Math.random()-.5)*8}
+    dustGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xb5e9c9,size:.025,transparent:true,opacity:.48}));scene.add(dust);
+
+    let autoRotate=true,walking=false,roarTime=0,arSession=false,hitTestSource=null,localSpace=null,reticle=null,placed=false;
+    const clock=new THREE.Clock();
+    const status=document.getElementById('status');
+    function say(msg){status.textContent=msg;status.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>status.classList.remove('show'),2600)}
+    document.getElementById('walk').onclick=e=>{walking=!walking;e.currentTarget.classList.toggle('active',walking);say(walking?'Қозғалыс анимациясы қосылды':'Анимация тоқтатылды')};
+    document.getElementById('rotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.classList.toggle('active',!autoRotate);e.currentTarget.textContent=autoRotate?'⟳ Auto rotate: ON':'⟳ Auto rotate: OFF'};
+    document.getElementById('reset').onclick=()=>{camera.position.set(5.8,3.4,8.8);controls.target.set(0,1.55,0);dino.position.set(.7,0,0);dino.rotation.y=-.30;controls.update();say('Көрініс бастапқы қалпына келді')};
+    document.getElementById('roar').onclick=()=>{roarTime=1.2;say('Динозавр ақырды!')};
+
+    // AR placement reticle
+    reticle=new THREE.Group();reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+    const reticleRing=new THREE.Mesh(new THREE.RingGeometry(.12,.16,32),new THREE.MeshBasicMaterial({color:0x9cf5c8,side:THREE.DoubleSide}));reticleRing.rotation.x=-Math.PI/2;reticle.add(reticleRing);
+    const reticleDot=new THREE.Mesh(new THREE.CircleGeometry(.035,20),new THREE.MeshBasicMaterial({color:0x9cf5c8,side:THREE.DoubleSide}));reticleDot.rotation.x=-Math.PI/2;reticle.add(reticleDot);
+
+    let controller;
+    function onSelect(){if(reticle.visible&&!placed){dino.position.setFromMatrixPosition(reticle.matrix);dino.position.y-=0;dino.rotation.y=0;dino.scale.setScalar(.35);placed=true;reticle.visible=false;say('Динозавр кеңістікке орналастырылды!')}} 
+    controller=renderer.xr.getController(0);controller.addEventListener('select',onSelect);scene.add(controller);
+    document.getElementById('ar').onclick=async()=>{
+      if(!navigator.xr){say('Бұл браузер WebXR AR қолдамайды. 3D режимін пайдаланыңыз.');return}
+      try{
+        const supported=await navigator.xr.isSessionSupported('immersive-ar');
+        if(!supported){say('AR режимі бұл құрылғыда қолжетімсіз.');return}
+        const session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:document.body}});
+        renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(session);
+        arSession=true;placed=false;document.body.classList.add('ar-mode');say('Бетті анықтаңыз. Экранды түртіп динозаврды орналастырыңыз.');
+        localSpace=await session.requestReferenceSpace('local');
+        const viewerSpace=await session.requestReferenceSpace('viewer');hitTestSource=await session.requestHitTestSource({space:viewerSpace});
+        session.addEventListener('end',()=>{arSession=false;hitTestSource=null;reticle.visible=false;document.body.classList.remove('ar-mode');dino.scale.setScalar(1.03);dino.position.set(.7,0,0);dino.rotation.y=-.30;});
+      }catch(err){say('AR іске қосылмады: '+err.message)}
+    };
+
+    function animate(){
+      const t=clock.getElapsedTime(),dt=Math.min(clock.getDelta(),.05);
+      controls.update();
+      if(autoRotate&&!arSession)dino.rotation.y=-.30+Math.sin(t*.22)*.12;
+      if(walking){const swing=Math.sin(t*5.2);legs[0].hip.rotation.x=swing*.48;legs[1].hip.rotation.x=-swing*.48;legs[0].shin.rotation.x=Math.max(0,-swing)*.65;legs[1].shin.rotation.x=Math.max(0,swing)*.65;dino.position.y=Math.abs(Math.sin(t*5.2))*.055;tail.rotation.y=Math.sin(t*2.6)*.12;arms[0].rotation.x=Math.sin(t*5.2)*.13;arms[1].rotation.x=-Math.sin(t*5.2)*.13}
+      else{legs.forEach(l=>{l.hip.rotation.x*=.9;l.shin.rotation.x*=.9});dino.position.y*=.9;tail.rotation.y=Math.sin(t*.8)*.035}
+      head.rotation.x=Math.sin(t*1.1)*.025+(roarTime>0?Math.sin((1.2-roarTime)*12)*.10:0);
+      if(roarTime>0)roarTime-=dt;
+      dust.rotation.y=t*.012;
+      if(arSession&&hitTestSource){const frame=renderer.xr.getFrame();if(frame){const hits=frame.getHitTestResults(hitTestSource);if(hits.length){const pose=hits[0].getPose(localSpace);reticle.visible=!placed;reticle.matrix.fromArray(pose.transform.matrix)}else reticle.visible=false}}
+      renderer.render(scene,camera);
+    }
+    renderer.setAnimationLoop(animate);
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  </script>
+</body>
+</html>
